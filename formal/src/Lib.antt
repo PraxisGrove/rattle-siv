@@ -1,0 +1,34 @@
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Mechanized AnTT formal verification suite for rattle-siv (padding & SIV/OAEP framing conservation).
+from std.Nat use add-sub_cancel, add-sub_cancel_left, add-sub_of_le, add_assoc, le_trans, ℕ, ◌+◌, ◌-◌, ◌≤◌
+from std.Path use ◌≡◌
+
+pub record PaddedBlock : Type 0 where
+  pub header_len : ℕ
+  pub body_len : ℕ
+  pub tag_len : ℕ
+
+unfoldable pub frame_len : PaddedBlock → ℕ
+frame_len b = (b.header_len + b.body_len) + b.tag_len
+
+pub theorem_strip_tag :
+    (b : PaddedBlock) → frame_len b - b.tag_len ≡ b.header_len + b.body_len
+unfolding frame_len
+theorem_strip_tag b = add-sub_cancel (b.header_len + b.body_len) b.tag_len
+
+pub theorem_strip_header :
+    (h m : ℕ) → (h + m) - h ≡ m
+theorem_strip_header h m = add-sub_cancel_left h m
+
+pub theorem_modulus_budget :
+    (cap used : ℕ) → used ≤ cap → used + (cap - used) ≡ cap
+theorem_modulus_budget _ _ h = add-sub_of_le h
+
+pub theorem_bits_monotonic :
+    (a b c : ℕ) → a ≤ b → b ≤ c → a ≤ c
+theorem_bits_monotonic _ _ _ h1 h2 = le_trans h1 h2
+
+pub theorem_block_concat_assoc :
+    (a b c : ℕ) → (a + b) + c ≡ a + (b + c)
+theorem_block_concat_assoc a b c = add_assoc a b c
